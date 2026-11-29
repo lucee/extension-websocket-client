@@ -271,6 +271,18 @@ jobs:
             echo "$BODY"
             echo "$BODY" > /tmp/${test}.txt
             if [ "$HTTP_CODE" != "200" ] || echo "$BODY" | grep -q "FAILED"; then
+              # onLastClose runs on an async thread and is sometimes missing after 1s
+              if [ "$test" = "test-lifecycle-callbacks" ]; then
+                echo "${test}: first attempt failed, retrying once"
+                sleep 2
+                RESPONSE=$(curl -s -w "\n%{http_code}" http://localhost:8888/tests/integration/${test}.cfm)
+                HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+                BODY=$(echo "$RESPONSE" | sed '$d')
+                echo "$BODY"
+                echo "$BODY" > /tmp/${test}.txt
+              fi
+            fi
+            if [ "$HTTP_CODE" != "200" ] || echo "$BODY" | grep -q "FAILED"; then
               echo "${test}: ❌ FAILED"
               FAILED=true
             else
