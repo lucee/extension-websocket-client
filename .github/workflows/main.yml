@@ -205,10 +205,10 @@ jobs:
       - name: Download Lucee JAR
         id: lucee-jar
         run: |
-          LUCEE_URL=$(curl -s "https://update.lucee.org/rest/update/provider/latest/${{ matrix.lucee }}/url" | tr -d '"')
-          LUCEE_VERSION=$(basename "$LUCEE_URL" | sed 's/lucee-//;s/\.jar//')
+          PROPS="$RUNNER_TEMP/lucee-jar.properties"
+          python3 scripts/resolve-lucee-jar.py --query "${{ matrix.lucee }}" --download lucee.jar --properties-file "$PROPS"
+          LUCEE_VERSION=$(grep '^luceeResolvedVersion=' "$PROPS" | cut -d= -f2)
           echo "LUCEE_VERSION=$LUCEE_VERSION" >> $GITHUB_OUTPUT
-          curl -L -f -o lucee.jar "$LUCEE_URL"
           rm -f lucee-express/lib/lucee-*.jar
           cp lucee.jar lucee-express/lib/
 
