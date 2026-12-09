@@ -333,7 +333,14 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     needs: [setup, test, test-integration]
-    if: always() && needs.test.result == 'success' && needs.test-integration.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.deploy
+    # A push to master publishes the -SNAPSHOT version in pom.xml to the Central snapshot repository.
+    # Manual runs with deploy ticked keep the existing behaviour. Pull requests never publish.
+    if: >-
+      always() && needs.test.result == 'success' && needs.test-integration.result == 'success'
+      && ((github.event_name == 'workflow_dispatch' && inputs.deploy)
+        || (github.event_name == 'push'
+          && github.ref == 'refs/heads/master'
+          && endsWith(needs.setup.outputs.version, '-SNAPSHOT')))
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
